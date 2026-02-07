@@ -1,0 +1,199 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>Pep Thambi World Cup 🏆 2K26 – Elite</title>  
+<style>  
+*{box-sizing:border-box;}  
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f2f4f8;color:#111;}  
+header{background:#3b0a57;color:#fff;padding:16px;text-align:center;font-size:26px;font-weight:900;}  
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px;background:#fff;position:sticky;top:0;z-index:10;}  
+.tab{padding:10px 14px;border-radius:20px;background:#eee;cursor:pointer;white-space:nowrap;font-weight:600;}  
+.tab.active{background:#3b0a57;color:#fff;}  
+.container{padding:12px;}  
+.section{display:none;}  
+.section.active{display:block;}  
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center;}  
+.teams{display:flex;flex-direction:column;gap:8px;font-size:16px;font-weight:600;}  
+.time{font-size:14px;color:#555;text-align:right;}  
+.status{font-size:13px;font-weight:700;}  
+.status.upcoming{color:#555;}  
+.status.live{color:#d00000;}  
+.status.done{color:#0a7a3c;}  
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.08);margin-bottom:20px;}  
+th,td{padding:10px;font-size:14px;text-align:center;}  
+th{background:#f3e9f9;}  
+tr:not(:last-child) td{border-bottom:1px solid #eee;}  
+input,select,button{padding:10px;border-radius:8px;border:1px solid #ccc;font-size:14px;}  
+button{background:#3b0a57;color:#fff;border:none;font-weight:600;cursor:pointer;}  
+button.danger{background:#c62828;}  
+.admin-box{background:#fff;border-radius:14px;padding:14px;box-shadow:0 6px 16px rgba(0,0,0,.08);}  
+.hidden{display:none;}  
+.upcoming-card{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,.06);text-align:center;font-weight:600;font-size:16px;}  
+</style>  
+</head>  
+<body>  <header>Pep Thambi World Cup 🏆 2K26 – Elite</header>  <div class="tabs">  
+  <div class="tab" data-target="matches">Matches</div>  
+  <div class="tab" data-target="table">Table</div>  
+  <div class="tab" data-target="results">Match Results</div>  
+  <div class="tab" data-target="admin">Admin</div>  
+</div>  <div class="container">  <div id="matches" class="section active"></div>  <div id="table" class="section">  
+  <h3>Group A</h3>  
+  <table>  
+    <thead>  
+      <tr><th>Team</th><th>M</th><th>W</th><th>D</th><th>L</th><th>GS</th><th>GD</th><th>Pts</th></tr>  
+    </thead>  
+    <tbody id="pointsA"></tbody>  
+  </table>    <h3>Group B</h3>  
+  <table>  
+    <thead>  
+      <tr><th>Team</th><th>M</th><th>W</th><th>D</th><th>L</th><th>GS</th><th>GD</th><th>Pts</th></tr>  
+    </thead>  
+    <tbody id="pointsB"></tbody>  
+  </table>  
+</div>  <div id="results" class="section">  
+<h3>Knockout Stage</h3>  
+<div id="matchResults"></div>  
+</div>  <div id="admin" class="section">  
+<div class="admin-box">  
+<input type="password" id="adminPass" placeholder="Admin password"><br><br>  
+<button id="loginBtn">Login</button>  
+<div id="adminPanel" class="hidden">  
+<hr>  
+<select id="matchSelect"></select><br><br>  
+<input type="number" id="ga" placeholder="Team A goals">  
+<input type="number" id="gb" placeholder="Team B goals"><br><br>  
+<button id="startBtn">Start</button>  
+<button id="endBtn">Complete</button>  
+<button id="submitBtn">Submit Score</button>  
+<br><br>  
+<button class="danger" id="resetBtn">Reset League</button>  
+</div>  
+</div>  
+</div>  </div>  <script>  
+const ADMIN_PASSWORD='pep123';  
+const groupA = ['England 🇬🇧','Argentina 🇦🇷','France 🇫🇷','Spain 🇪🇸'];  
+const groupB = ['India 🇮🇳','Brazil 🇧🇷','Portugal 🇵🇹','Italy 🇮🇹'];  
+  
+let table = {};  
+let matches = [];  
+let knockout = []; // Semi-finals & Final  
+  
+function init(){  
+  [...groupA, ...groupB].forEach(t => table[t]={M:0,W:0,D:0,L:0,GS:0,GD:0,Pts:0});  
+  generateGroupMatches();  
+  renderAll();  
+}  
+  
+function generateGroupMatches(){  
+  matches = [];  
+  function addMatches(group){  
+    for(let i=0;i<group.length;i++){  
+      for(let j=i+1;j<group.length;j++){  
+        matches.push({a:group[i],b:group[j],status:'Upcoming',score:''});  
+      }  
+    }  
+  }  
+  addMatches(groupA);  
+  addMatches(groupB);  
+}  
+  
+// Tab switching  
+document.querySelectorAll('.tab').forEach(tab=>{  
+ tab.addEventListener('click',()=>openTab(tab.dataset.target));  
+});  
+  
+function openTab(id){  
+ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));  
+ document.getElementById(id).classList.add('active');  
+ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));  
+ document.querySelector(`.tab[data-target="${id}"]`).classList.add('active');  
+}  
+  
+// Render  
+function renderAll(){renderMatches();renderTable();renderResults();renderAdminSelect();}  
+  
+function renderMatches(){  
+ const box=document.getElementById('matches'); box.innerHTML='';  
+ matches.forEach(m=>{  
+   box.innerHTML+=`<div class="card">  
+     <div class="teams"><div>${m.a}</div><div>${m.b}</div></div>  
+     <div class="time">  
+       <div class="status ${m.status.toLowerCase()}">${m.status}</div>  
+       <div>${m.score}</div>  
+     </div>  
+   </div>`;  
+ });  
+}  
+  
+// Render tables by group  
+function renderTable(){  
+ const tbA=document.getElementById('pointsA'); tbA.innerHTML='';  
+ groupA.forEach(t=>{  
+   const d=table[t];  
+   tbA.innerHTML+=`<tr>  
+     <td>${t}</td><td>${d.M}</td><td>${d.W}</td><td>${d.D}</td>  
+     <td>${d.L}</td><td>${d.GS}</td><td>${d.GD}</td><td>${d.Pts}</td>  
+   </tr>`;  
+ });  
+  
+ const tbB=document.getElementById('pointsB'); tbB.innerHTML='';  
+ groupB.forEach(t=>{  
+   const d=table[t];  
+   tbB.innerHTML+=`<tr>  
+     <td>${t}</td><td>${d.M}</td><td>${d.W}</td><td>${d.D}</td>  
+     <td>${d.L}</td><td>${d.GS}</td><td>${d.GD}</td><td>${d.Pts}</td>  
+   </tr>`;  
+ });  
+}  
+  
+// Render results including knockout  
+function renderResults(){  
+ const res=document.getElementById('matchResults'); res.innerHTML='';  
+ matches.forEach(m=>{  
+   if(m.status==='Completed'){  
+     res.innerHTML+=`<div class="upcoming-card">${m.a} ${m.score} ${m.b}</div>`;  
+   }  
+ });  
+ if(knockout.length>0){  
+   res.innerHTML+='<h4>Semi-Finals & Final</h4>';  
+   knockout.forEach(k=>{  
+     res.innerHTML+=`<div class="upcoming-card">${k.a} ${k.score} ${k.b}</div>`;  
+   });  
+ }  
+}  
+  
+// Admin dropdown  
+function renderAdminSelect(){  
+ const s=document.getElementById('matchSelect'); s.innerHTML='';  
+ matches.forEach((m,i)=>s.innerHTML+=`<option value="${i}">${m.a} vs ${m.b}</option>`);  
+}  
+  
+// Admin  
+document.getElementById('loginBtn').addEventListener('click',()=>{  
+ if(document.getElementById('adminPass').value===ADMIN_PASSWORD){  
+   document.getElementById('adminPanel').classList.remove('hidden');  
+ }  
+});  
+document.getElementById('startBtn').addEventListener('click',()=>{matches[document.getElementById('matchSelect').value].status='Live'; renderMatches();});  
+document.getElementById('endBtn').addEventListener('click',()=>{matches[document.getElementById('matchSelect').value].status='Completed'; renderMatches();});  
+document.getElementById('submitBtn').addEventListener('click',submitScore);  
+document.getElementById('resetBtn').addEventListener('click',resetAll);  
+  
+function submitScore(){  
+ let i=document.getElementById('matchSelect').value;  
+ let a=+document.getElementById('ga').value;  
+ let b=+document.getElementById('gb').value;  
+ if(isNaN(a)||isNaN(b)) return;  
+ let m=matches[i];  
+ m.score=`${a} - ${b}`;  
+ m.status='Completed';  
+ updateTable(m.a,m.b,a,b);  
+ renderAll();  
+ checkKnockout(); // Check if semi-finals can start  
+}  
+  
+// Update table  
+function updateTable(A,B,a,b){  
+ let ta=table[A], tb=table[B];  
+ ta.M++; tb.M++;  
